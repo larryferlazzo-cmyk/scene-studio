@@ -1,0 +1,1488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Animated Scene &amp; Pronunciation Studio — Beginning ELL Practice</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter (Older 5+) and Nunito (Kids K-4) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-cream: #FAF8F5;
+      --card-white: #FFFFFF;
+      --ink-slate: #1E293B;
+    }
+
+    body {
+      background-color: var(--bg-cream);
+      color: var(--ink-slate);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body.kids-mode {
+      font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+    }
+
+    /* Animated SVG Character Talking & Idle Motion */
+    @keyframes talkMouth {
+      0%, 100% { transform: scaleY(0.3); }
+      50% { transform: scaleY(1.25); }
+    }
+
+    @keyframes talkBob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+
+    @keyframes floatProp {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+
+    .character-speaking {
+      animation: talkBob 0.55s ease-in-out infinite;
+    }
+
+    .character-speaking .mouth-shape {
+      transform-origin: center;
+      animation: talkMouth 0.24s ease-in-out infinite;
+    }
+
+    .prop-float {
+      animation: floatProp 3s ease-in-out infinite;
+    }
+
+    /* Karaoke Subtitle Word Highlight */
+    .karaoke-word {
+      display: inline-block;
+      padding: 0.1rem 0.28rem;
+      border-radius: 0.45rem;
+      transition: background-color 0.12s ease, transform 0.12s ease;
+    }
+
+    .karaoke-word.active-word {
+      background-color: #FDE047;
+      color: #0F172A;
+      font-weight: 800;
+      transform: scale(1.06);
+    }
+
+    @keyframes pulseMic {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.45); }
+      50% { transform: scale(1.03); box-shadow: 0 0 0 10px rgba(79, 70, 229, 0); }
+    }
+
+    .mic-active {
+      animation: pulseMic 1.4s infinite;
+    }
+
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #print-area, #print-area * {
+        visibility: visible;
+      }
+      #print-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: #FFFFFF !important;
+        color: #000000 !important;
+        padding: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-amber-200">
+
+  <!-- Inline Toast Banner (No browser alert/confirm) -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-full max-w-md px-4"></div>
+
+  <!-- Main Container -->
+  <div class="w-full max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- Top Header & ELL Scaffolds -->
+    <header class="bg-white rounded-3xl shadow-sm border border-stone-200/80 p-4 sm:p-6 mb-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <span class="text-3xl" aria-hidden="true">🎬</span>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+              Animated Scene &amp; Pronunciation Studio
+            </h1>
+          </div>
+          <p class="text-slate-600 text-sm sm:text-base mt-1">
+            Watch an animated conversation, practice key words, and speak the lines to earn stars.
+          </p>
+        </div>
+
+        <!-- Stars & Print / Save PDF Button -->
+        <div class="flex items-center gap-2.5">
+          <div class="bg-amber-50 border border-amber-200 px-3.5 py-2 rounded-2xl flex items-center gap-1.5" title="Stars earned">
+            <span class="text-xl">⭐</span>
+            <span id="star-count" class="font-extrabold text-amber-900 text-lg">0</span>
+          </div>
+          <button id="open-print-btn" type="button" class="bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-800 font-semibold px-3.5 py-2.5 rounded-2xl text-sm transition flex items-center gap-1.5 cursor-pointer">
+            <span>🖨️</span>
+            <span class="hidden sm:inline">Print / Save PDF</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Scaffold Bar: Level Toggle + Home Language + Speed -->
+      <div class="mt-5 pt-4 border-t border-stone-100 flex flex-wrap items-center justify-between gap-3">
+        <!-- Age-Level Toggle -->
+        <div class="inline-flex bg-stone-100 p-1 rounded-2xl border border-stone-200/70" role="group" aria-label="Age Level">
+          <button id="btn-level-kids" type="button" class="px-3.5 py-2 rounded-xl text-sm font-bold transition cursor-pointer">
+            🧒 Kids (K–4)
+          </button>
+          <button id="btn-level-older" type="button" class="px-3.5 py-2 rounded-xl text-sm font-bold transition cursor-pointer">
+            🎓 Older (5+)
+          </button>
+        </div>
+
+        <!-- Home-Language Selector -->
+        <div class="flex items-center gap-2">
+          <label for="lang-select" class="text-lg" title="Home Language Support">🌐</label>
+          <select id="lang-select" class="bg-stone-50 border border-stone-200 text-slate-800 text-sm font-semibold rounded-2xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-400 cursor-pointer">
+            <option value="none">English Only</option>
+            <option value="es">Español (Spanish)</option>
+            <option value="ar">العربية (Arabic)</option>
+            <option value="zh">中文 (Mandarin)</option>
+            <option value="uk">Українська (Ukrainian)</option>
+            <option value="vi">Tiếng Việt (Vietnamese)</option>
+            <option value="prs">دری (Dari)</option>
+            <option value="ps">پښتو (Pashto)</option>
+            <option value="fr">Français (French)</option>
+            <option value="pt">Português (Portuguese)</option>
+            <option value="tl">Tagalog</option>
+            <option value="ko">한국어 (Korean)</option>
+          </select>
+        </div>
+
+        <!-- Audio Speed Toggle -->
+        <div class="inline-flex bg-stone-100 p-1 rounded-2xl border border-stone-200/70" role="group" aria-label="Speech Speed">
+          <button id="btn-speed-slow" type="button" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer">
+            🐢 0.75x
+          </button>
+          <button id="btn-speed-normal" type="button" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer">
+            🐇 1.0x
+          </button>
+        </div>
+      </div>
+
+      <!-- Translated Helper Banner -->
+      <div id="translated-banner" class="hidden mt-3 bg-indigo-50/80 border border-indigo-100 text-indigo-950 px-4 py-2.5 rounded-2xl text-sm font-medium"></div>
+    </header>
+
+    <!-- Scene Selector Pills -->
+    <section class="mb-6">
+      <div class="flex items-center justify-between mb-2.5 px-1">
+        <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Choose an Animated Everyday Scene</h2>
+        <span id="custom-badge" class="hidden bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-0.5 rounded-full">Custom Teacher Scene</span>
+      </div>
+      <div id="scene-pills" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+    </section>
+
+    <!-- STEP 1: WATCH THE ANIMATED SCENE (EnglishCentral Step 1) -->
+    <section class="bg-white rounded-3xl shadow-sm border border-stone-200/80 p-5 sm:p-6 mb-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-wider text-amber-800 bg-amber-100 px-2.5 py-1 rounded-lg">Step 1: Watch &amp; Listen</span>
+          <h2 id="scene-title" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1.5 flex items-center gap-2">
+            <span id="scene-emoji">🍎</span>
+            <span id="scene-title-text">Lunch at the Cafeteria</span>
+          </h2>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="btn-play-scene" type="button" class="bg-amber-500 hover:bg-amber-600 active:scale-95 text-slate-950 font-extrabold px-4 py-2.5 rounded-2xl text-sm sm:text-base shadow-sm transition flex items-center gap-2 cursor-pointer">
+            <span id="play-scene-icon">▶️</span>
+            <span id="play-scene-label">Play Scene</span>
+          </button>
+          <button id="btn-stop-scene" type="button" class="hidden bg-rose-100 hover:bg-rose-200 text-rose-900 font-bold px-3.5 py-2.5 rounded-2xl text-sm transition cursor-pointer">
+            ⏹ Stop
+          </button>
+        </div>
+      </div>
+
+      <!-- Animated SVG Stage -->
+      <div id="svg-stage-wrapper" class="rounded-2xl overflow-hidden border border-stone-200/90 shadow-inner mb-4"></div>
+
+      <!-- Synchronized Karaoke Subtitles & Home-Language Caption Box -->
+      <div class="bg-[#FAF8F5] border border-stone-200 rounded-2xl p-4 sm:p-5 text-center">
+        <div class="flex items-center justify-center gap-2 mb-1.5">
+          <span id="active-speaker-badge" class="text-xs font-extrabold uppercase tracking-wider bg-slate-200 text-slate-800 px-2.5 py-0.5 rounded-full">
+            Ready to Watch
+          </span>
+          <span id="line-counter-badge" class="text-xs font-bold text-slate-500">Line 1 of 4</span>
+        </div>
+
+        <div id="karaoke-subtitle" class="text-xl sm:text-2xl font-bold text-slate-900 leading-relaxed min-h-[2.5rem] flex flex-wrap items-center justify-center gap-1">
+          Tap "Play Scene" to watch the characters talk!
+        </div>
+
+        <p id="translated-subtitle" class="text-sm sm:text-base text-indigo-900 font-medium mt-1.5 min-h-[1.25rem]"></p>
+
+        <!-- Line Replay Dots -->
+        <div id="line-selector-dots" class="flex items-center justify-center gap-2 mt-3 pt-3 border-t border-stone-200/70"></div>
+      </div>
+    </section>
+
+    <!-- STEP 2: LEARN & PRONOUNCE KEY WORDS FROM THE SCENE (EnglishCentral Step 2) -->
+    <section class="bg-white rounded-3xl shadow-sm border border-stone-200/80 p-5 sm:p-6 mb-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-700 bg-indigo-100 px-2.5 py-1 rounded-lg">Step 2: Learn Key Words</span>
+          <h2 class="text-xl font-extrabold text-slate-900 mt-1.5">Say Each Word &amp; Check Pronunciation</h2>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-500">Tap <strong>🔊 Hear</strong>, then tap <strong>🎙️ Say Word</strong></p>
+      </div>
+
+      <div id="vocab-practice-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
+    </section>
+
+    <!-- STEP 3: SPEAK THE LINES IN THE SCENE (EnglishCentral Step 3) -->
+    <section class="bg-white rounded-3xl shadow-sm border border-stone-200/80 p-5 sm:p-6 mb-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-lg">Step 3: Speak the Lines</span>
+          <h2 class="text-xl font-extrabold text-slate-900 mt-1.5">Your Turn to Be Character B!</h2>
+        </div>
+        <span class="text-xs font-semibold text-slate-500">Listen to Character A, then speak your reply</span>
+      </div>
+
+      <div id="dialogue-roleplay-list" class="space-y-4"></div>
+
+      <!-- Optional Self-Playback Audio Bar -->
+      <div id="roleplay-playback-bar" class="hidden mt-4 bg-indigo-50/70 border border-indigo-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <span class="text-xs sm:text-sm font-extrabold text-indigo-950">🎧 Listen to Your Last Spoken Line:</span>
+        <audio id="roleplay-audio-player" controls class="h-8 w-full max-w-xs"></audio>
+      </div>
+
+      <!-- Complete Scene & Earn Star -->
+      <div class="mt-6 pt-4 border-t border-stone-100 flex flex-wrap items-center justify-between gap-3">
+        <span class="text-xs text-slate-500">Word &amp; line pronunciation scores save automatically to your PDF report.</span>
+        <button id="btn-complete-scene" type="button" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-extrabold px-5 py-3 rounded-2xl text-sm sm:text-base shadow-sm transition flex items-center gap-2 cursor-pointer">
+          <span>⭐</span>
+          <span>Scene Complete! (+1 Star)</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Hidden Teacher Drawer -->
+    <footer class="mt-8">
+      <div class="text-center">
+        <button id="toggle-teacher-btn" type="button" class="text-xs font-bold text-slate-400 hover:text-slate-600 px-3 py-1.5 rounded-xl transition cursor-pointer">
+          👩‍🏫 Teacher Customize &amp; Class Link
+        </button>
+      </div>
+
+      <div id="teacher-drawer" class="hidden mt-3 bg-white rounded-3xl border border-stone-200 shadow-sm p-5 sm:p-6">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-extrabold text-lg text-slate-900 flex items-center gap-2">
+            <span>👩‍🏫</span>
+            <span>Teacher Animated Scene Customizer</span>
+          </h3>
+          <span class="text-xs text-slate-500">Creates a shareable link for Google Classroom / Seesaw</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Scene Title</label>
+            <input id="t-title" type="text" placeholder="e.g., Borrowing a Library Book" class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Scene Theme Backdrop</label>
+            <select id="t-theme" class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-400">
+              <option value="cafeteria">🍎 School Cafeteria</option>
+              <option value="classroom">📚 Classroom &amp; Library</option>
+              <option value="nurse">🩺 Health &amp; Nurse Office</option>
+              <option value="market">🛒 Neighborhood Market</option>
+              <option value="bus">🚌 City Bus &amp; Transit</option>
+              <option value="park">🌳 Community Park</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <label class="block text-xs font-bold text-slate-600 uppercase mb-1">
+            4-Line Dialogue (Format: A: Hello! | B: Hi, how are you? | A: ... | B: ...)
+          </label>
+          <textarea id="t-lines" rows="3" placeholder="A: Hello! Can I help you find a book? | B: Yes, please. I am looking for a science book. | A: Science books are on the blue shelf. | B: Thank you very much!" class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-400"></textarea>
+        </div>
+
+        <div class="mb-4">
+          <label class="block text-xs font-bold text-slate-600 uppercase mb-1">
+            4 Key Vocabulary Words (word:emoji, comma-separated)
+          </label>
+          <input id="t-vocab" type="text" placeholder="e.g., library:📚, science:🔬, shelf:🗄️, thank you:🙏" class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-400" />
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <button id="t-apply-btn" type="button" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-4 py-2.5 rounded-2xl text-sm transition cursor-pointer">
+            Preview Custom Scene
+          </button>
+          <button id="t-copy-link-btn" type="button" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold px-4 py-2.5 rounded-2xl text-sm transition flex items-center gap-1.5 cursor-pointer">
+            <span>🔗</span>
+            <span>Copy Class Link</span>
+          </button>
+          <button id="t-reset-btn" type="button" class="text-xs font-bold text-slate-500 hover:text-rose-600 px-3 py-2 cursor-pointer">
+            Reset Built-in Scenes
+          </button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Print / Save PDF Student Pronunciation Report Modal -->
+  <div id="print-modal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[92vh] overflow-y-auto p-6 sm:p-8 shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 pb-4 mb-4 no-print">
+        <h3 class="font-extrabold text-lg sm:text-xl text-slate-900">📊 Student Speaking &amp; Pronunciation Report</h3>
+        <div class="flex items-center gap-2">
+          <button id="trigger-print-btn" type="button" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold px-4 py-2 rounded-xl text-sm shadow-sm transition cursor-pointer">
+            🖨️ Print / Save as PDF
+          </button>
+          <button id="close-print-btn" type="button" class="bg-stone-100 hover:bg-stone-200 text-slate-700 font-bold px-3 py-2 rounded-xl text-sm transition cursor-pointer">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <!-- Student Name & Shared Device Reset Bar -->
+      <div class="no-print bg-stone-50 border border-stone-200/80 rounded-2xl p-3.5 mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2 flex-1 min-w-[220px]">
+          <label for="report-student-name" class="text-xs font-extrabold uppercase tracking-wider text-slate-600 whitespace-nowrap">
+            Student Name:
+          </label>
+          <input id="report-student-name" type="text" placeholder="Type student name for PDF..." class="w-full bg-white border border-stone-300 rounded-xl px-3 py-1.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-400" />
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="btn-reset-log-step1" type="button" class="text-xs font-bold text-rose-700 hover:bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-xl transition cursor-pointer">
+            🗑️ Clear Student Session Log
+          </button>
+          <div id="reset-log-confirm-group" class="hidden flex items-center gap-1.5">
+            <span class="text-xs font-bold text-rose-800">Clear all scores?</span>
+            <button id="btn-reset-log-confirm" type="button" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold px-2.5 py-1.5 rounded-lg cursor-pointer">
+              Yes, Clear
+            </button>
+            <button id="btn-reset-log-cancel" type="button" class="bg-stone-200 hover:bg-stone-300 text-slate-800 text-xs font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">
+              Cancel
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Printable Area -->
+      <div id="print-area" class="text-slate-900">
+        <div class="flex flex-wrap justify-between items-end border-b-2 border-slate-800 pb-3 mb-5 gap-4">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Animated Scene &amp; Pronunciation Studio</p>
+            <h2 class="text-2xl font-extrabold mt-0.5 text-slate-900">Student Speaking &amp; Pronunciation Report</h2>
+            <p id="r-meta-line" class="text-xs font-semibold text-slate-600 mt-1">Level: Kids (K–4) • Home Language: English Only</p>
+          </div>
+          <div class="text-sm text-right">
+            <p class="font-bold">Student: <span id="r-student-display" class="font-extrabold underline decoration-slate-400 underline-offset-4">_______________________</span></p>
+            <p class="mt-1.5 text-slate-700">Date: <span id="r-date-display" class="font-semibold"></span></p>
+          </div>
+        </div>
+
+        <!-- 4-Stat Summary Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+          <div class="border border-slate-300 rounded-xl p-3 text-center bg-amber-50/40">
+            <div id="r-stat-stars" class="text-2xl font-black text-slate-900">0 ⭐</div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600 mt-1">Stars Earned</div>
+          </div>
+          <div class="border border-slate-300 rounded-xl p-3 text-center">
+            <div id="r-stat-scenes" class="text-2xl font-black text-slate-900">0</div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600 mt-1">Scenes Practiced</div>
+          </div>
+          <div class="border border-slate-300 rounded-xl p-3 text-center">
+            <div id="r-stat-words" class="text-2xl font-black text-indigo-700">0</div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600 mt-1">Words Spoken</div>
+          </div>
+          <div class="border border-slate-300 rounded-xl p-3 text-center">
+            <div id="r-stat-line-acc" class="text-2xl font-black text-emerald-700">—</div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600 mt-1">Avg Line Accuracy</div>
+          </div>
+        </div>
+
+        <!-- Activity Table -->
+        <div class="mb-5">
+          <h3 class="font-bold text-xs uppercase tracking-wider text-slate-600 mb-2.5">Scene-by-Scene Word &amp; Dialogue Pronunciation Scores</h3>
+          <div class="border border-slate-300 rounded-xl overflow-hidden">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-100 border-b border-slate-300 text-slate-700">
+                  <th class="py-2.5 px-3 font-extrabold">Animated Scene</th>
+                  <th class="py-2.5 px-3 font-extrabold">Words Practiced</th>
+                  <th class="py-2.5 px-3 font-extrabold">Dialogue Line Score</th>
+                  <th class="py-2.5 px-3 font-extrabold">Status</th>
+                </tr>
+              </thead>
+              <tbody id="r-activity-tbody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="mt-6 pt-3 border-t border-slate-300 flex flex-wrap justify-between items-center text-xs text-slate-600 gap-4">
+          <span>Generated offline via Beginning ELL Practice Suite</span>
+          <span>Teacher / Family Initials: ________________________</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. ANIMATED SCENES DATA (6 KIDS K-4 SCENES + 6 OLDER 5+ SCENES)
+    // =========================================================================
+    const SCENES = [
+      // -------------------- KIDS (K-4) SCENES --------------------
+      {
+        id: 'k-cafeteria',
+        level: 'kids',
+        theme: 'cafeteria',
+        emoji: '🍎',
+        badge: '🍎 Lunch Line',
+        title: 'Lunch at the School Cafeteria',
+        charA: { name: 'Ms. Rivera', skin: '#D97706', shirt: '#2563EB', hair: '#1E293B' },
+        charB: { name: 'Leo', skin: '#F59E0B', shirt: '#10B981', hair: '#451A03' },
+        lines: [
+          { speaker: 'A', text: 'Hello! Would you like chicken or pasta today?', tr: { es: '¡Hola! ¿Quieres pollo o pasta hoy?', ar: 'مرحباً! هل تريد دجاجاً أم معكرونة اليوم؟', zh: '你好！你今天想要鸡肉还是意大利面？', uk: 'Привіт! Ти хочеш курку чи пасту сьогодні?', vi: 'Xin chào! Hôm nay con muốn ăn gà hay mì ống?', prs: 'سلام! امروز مرغ می‌خواهی یا پاستا؟', ps: 'سلام! نن چرګ غواړې که پاستا؟', fr: 'Bonjour ! Veux-tu du poulet ou des pâtes aujourd’hui ?', pt: 'Olá! Você quer frango ou macarrão hoje?', tl: 'Kumusta! Gusto mo ba ng manok o pasta ngayon?', ko: '안녕! 오늘 치킨을 먹을래, 파스타를 먹을래?' } },
+          { speaker: 'B', text: 'I would like chicken and rice, please.', tr: { es: 'Me gustaría pollo y arroz, por favor.', ar: 'أود الدجاج والأرز من فضلك.', zh: '我想要鸡肉和米饭，谢谢。', uk: 'Я хотів би курку з рисом, будь ласка.', vi: 'Con muốn ăn gà và cơm, làm ơn.', prs: 'من مرغ و برنج می‌خواهم، لطفاً.', ps: 'زه چرګ او وریجې غواړم، مهرباني وکړئ.', fr: 'Je voudrais du poulet et du riz, s’il vous plaît.', pt: 'Eu gostaria de frango e arroz, por favor.', tl: 'Gusto ko po ng manok at kanin, pakiusap.', ko: '치킨과 밥으로 주세요.' } },
+          { speaker: 'A', text: 'Great choice! Do you want an apple or a banana?', tr: { es: '¡Buena elección! ¿Quieres una manzana o un plátano?', ar: 'اختيار رائع! هل تريد تفاحة أم موزة؟', zh: '很好的选择！你想要苹果还是香蕉？', uk: 'Чудовий вибір! Ти хочеш яблуко чи банан?', vi: 'Lựa chọn tuyệt vời! Con muốn táo hay chuối?', prs: 'انتخاب عالی! سیب می‌خواهی یا کیله؟', ps: 'ښه انتخاب! مڼه غواړې که کیله؟', fr: 'Bon choix ! Veux-tu une pomme ou une banane ?', pt: 'Ótima escolha! Você quer uma maçã ou uma banana?', tl: 'Magandang pili! Gusto mo ba ng mansanas o saging?', ko: '좋은 선택이야! 사과를 먹을래, 바나나를 먹을래?' } },
+          { speaker: 'B', text: 'I will take a red apple. Thank you!', tr: { es: 'Tomaré una manzana roja. ¡Gracias!', ar: 'سآخذ تفاحة حمراء. شكراً لك!', zh: '我要一个红苹果。谢谢你！', uk: 'Я візьму червоне яблуко. Дякую!', vi: 'Con lấy một quả táo đỏ. Cảm ơn cô!', prs: 'من یک سیب سرخ می‌گیرم. تشکر!', ps: 'زه یوه سره مڼه اخلم. مننه!', fr: 'Je vais prendre une pomme rouge. Merci !', pt: 'Vou pegar uma maçã vermelha. Obrigado!', tl: 'Kukuha po ako ng pulang mansanas. Salamat!', ko: '빨간 사과로 할게요. 감사합니다!' } }
+        ],
+        vocab: [
+          { word: 'chicken', emoji: '🍗', gloss: { es: 'pollo', ar: 'دجاج', zh: '鸡肉', uk: 'курка', vi: 'thịt gà', prs: 'مرغ', ps: 'چرګ', fr: 'poulet', pt: 'frango', tl: 'manok', ko: '치킨' } },
+          { word: 'rice', emoji: '🍚', gloss: { es: 'arroz', ar: 'أرز', zh: '米饭', uk: 'рис', vi: 'cơm', prs: 'برنج', ps: 'وریجې', fr: 'riz', pt: 'arroz', tl: 'kanin', ko: '밥' } },
+          { word: 'apple', emoji: '🍎', gloss: { es: 'manzana', ar: 'تفاحة', zh: '苹果', uk: 'яблуко', vi: 'quả táo', prs: 'سیب', ps: 'مڼه', fr: 'pomme', pt: 'maçã', tl: 'mansanas', ko: '사과' } },
+          { word: 'please', emoji: '🙏', gloss: { es: 'por favor', ar: 'من فضلك', zh: '请', uk: 'будь ласка', vi: 'làm ơn', prs: 'لطفاً', ps: 'مهرباني وکړئ', fr: 's’il vous plaît', pt: 'por favor', tl: 'pakiusap', ko: '제발 / 주세요' } }
+        ]
+      },
+      {
+        id: 'k-classroom',
+        level: 'kids',
+        theme: 'classroom',
+        emoji: '✏️',
+        badge: '✏️ Asking for Help',
+        title: 'Asking for Help in Class',
+        charA: { name: 'Mr. Chen', skin: '#FBBF24', shirt: '#4F46E5', hair: '#0F172A' },
+        charB: { name: 'Maya', skin: '#B45309', shirt: '#EC4899', hair: '#1E293B' },
+        lines: [
+          { speaker: 'A', text: 'Good morning, Maya! Are you ready to write?', tr: { es: '¡Buenos días, Maya! ¿Estás lista para escribir?', ar: 'صباح الخير يا مايا! هل أنتِ مستعدة للكتابة؟', zh: '早上好，玛雅！你准备好写字了吗？', uk: 'Доброго ранку, Майя! Ти готова писати?', vi: 'Chào buổi sáng, Maya! Con đã sẵn sàng viết chưa?', prs: 'صبح بخیر مایا! آیا برای نوشتن آماده هستی؟', ps: 'سهار مو پخیر مایا! ایا ته لیکلو ته چمتو یې؟', fr: 'Bonjour Maya ! Es-tu prête à écrire ?', pt: 'Bom dia, Maya! Você está pronta para escrever?', tl: 'Magandang umaga, Maya! Handa ka na bang magsulat?', ko: '좋은 아침, 마야! 쓸 준비가 되었니?' } },
+          { speaker: 'B', text: 'Excuse me, I need a pencil and an eraser.', tr: { es: 'Disculpe, necesito un lápiz y un borrador.', ar: 'عفواً، أحتاج إلى قلم رصاص وممحاة.', zh: '打扰一下，我需要一支铅笔和一块橡皮。', uk: 'Вибачте, мені потрібен олівець і гумка.', vi: 'Xin lỗi thầy, con cần một cây bút chì và cục tẩy.', prs: 'ببخشید، من به یک پنسل و یک پنسل‌پاک نیاز دارم.', ps: 'بخښنه غواړم، زه یو پنسل او یو پنسل پاک ته اړتیا لرم.', fr: 'Excusez-moi, j’ai besoin d’un crayon et d’une gomme.', pt: 'Com licença, preciso de um lápis e uma borracha.', tl: 'Paumanhin po, kailangan ko ng lapis at pambura.', ko: '실례합니다, 연필과 지우개가 필요해요.' } },
+          { speaker: 'A', text: 'Here you go! Please raise your hand if you need help.', tr: { es: '¡Aquí tienes! Levanta la mano si necesitas ayuda.', ar: 'تفضلي! ارفعي يدك إذا احتجتِ إلى مساعدة.', zh: '给你！如果你需要帮助，请举手。', uk: 'Ось, тримай! Підніми руку, якщо потрібна допомога.', vi: 'Của con đây! Hãy giơ tay nếu con cần giúp đỡ nhé.', prs: 'بفرما! اگر به کمک نیاز داشتی دستت را بلند کن.', ps: 'دا واخله! که مرستې ته اړتیا لرې خپل لاس پورته کړه.', fr: 'Tiens ! Lève la main si tu as besoin d’aide.', pt: 'Aqui está! Levante a mão se precisar de ajuda.', tl: 'Heto na! Itaas mo ang kamay mo kung kailangan mo ng tulong.', ko: '여기 있어! 도움이 필요하면 손을 들어줘.' } },
+          { speaker: 'B', text: 'Thank you, Mr. Chen! Now I can start.', tr: { es: '¡Gracias, Sr. Chen! Ahora puedo empezar.', ar: 'شكراً لك يا أستاذ تشين! الآن يمكنني البدء.', zh: '谢谢陈老师！现在我可以开始了。', uk: 'Дякую, містере Чен! Тепер я можу почати.', vi: 'Cảm ơn thầy Chen! Bây giờ con có thể bắt đầu rồi.', prs: 'تشکر آقای چن! حالا می‌توانم شروع کنم.', ps: 'مننه ښاغلی چین! اوس زه پیل کولی شم.', fr: 'Merci, M. Chen ! Maintenant je peux commencer.', pt: 'Obrigado, Sr. Chen! Agora posso começar.', tl: 'Salamat po, G. Chen! Ngayon ay maaari na akong magsimula.', ko: '감사합니다, 첸 선생님! 이제 시작할 수 있어요.' } }
+        ],
+        vocab: [
+          { word: 'pencil', emoji: '✏️', gloss: { es: 'lápiz', ar: 'قلم رصاص', zh: '铅笔', uk: 'олівець', vi: 'bút chì', prs: 'پنسل', ps: 'پنسل', fr: 'crayon', pt: 'lápis', tl: 'lapis', ko: '연필' } },
+          { word: 'eraser', emoji: '🧽', gloss: { es: 'borrador', ar: 'ممحاة', zh: '橡皮', uk: 'гумка', vi: 'cục tẩy', prs: 'پنسل‌پاک', ps: 'پنسل پاک', fr: 'gomme', pt: 'borracha', tl: 'pambura', ko: '지우개' } },
+          { word: 'help', emoji: '🙋', gloss: { es: 'ayuda', ar: 'مساعدة', zh: '帮助', uk: 'допомога', vi: 'giúp đỡ', prs: 'کمک', ps: 'مرسته', fr: 'aide', pt: 'ajuda', tl: 'tulong', ko: '도움' } },
+          { word: 'start', emoji: '🚀', gloss: { es: 'empezar', ar: 'يبدأ', zh: '开始', uk: 'почати', vi: 'bắt đầu', prs: 'شروع کردن', ps: 'پیل کول', fr: 'commencer', pt: 'começar', tl: 'magsimula', ko: '시작하다' } }
+        ]
+      },
+      {
+        id: 'k-park',
+        level: 'kids',
+        theme: 'park',
+        emoji: '⚽',
+        badge: '⚽ Making Friends',
+        title: 'Playing at the Park',
+        charA: { name: 'Sam', skin: '#FCD34D', shirt: '#0EA5E9', hair: '#92400E' },
+        charB: { name: 'Nora', skin: '#92400E', shirt: '#F97316', hair: '#1E293B' },
+        lines: [
+          { speaker: 'A', text: 'Hi! My name is Sam. Do you want to play soccer?', tr: { es: '¡Hola! Me llamo Sam. ¿Quieres jugar fútbol?', ar: 'مرحباً! اسمي سام. هل تريدين لعب كرة القدم؟', zh: '嗨！我叫山姆。你想踢足球吗？', uk: 'Привіт! Мене звати Сем. Хочеш пограти у футбол?', vi: 'Chào bạn! Mình tên là Sam. Bạn có muốn chơi đá bóng không?', prs: 'سلام! نام من سم است. آیا می‌خواهی فوتبال بازی کنی؟', ps: 'سلام! زما نوم سام دی. ایا ته غواړې فوټبال وکړې؟', fr: 'Salut ! Je m’appelle Sam. Veux-tu jouer au foot ?', pt: 'Oi! Meu nome é Sam. Você quer jogar futebol?', tl: 'Hi! Ang pangalan ko ay Sam. Gusto mo bang maglaro ng soccer?', ko: '안녕! 내 이름은 샘이야. 우리 축구할래?' } },
+          { speaker: 'B', text: 'Hi Sam! I am Nora. Yes, I love soccer!', tr: { es: '¡Hola Sam! Soy Nora. ¡Sí, me encanta el fútbol!', ar: 'مرحباً سام! أنا نورا. نعم، أحب كرة القدم!', zh: '嗨，山姆！我是诺拉。是的，我喜欢足球！', uk: 'Привіт, Семе! Я Нора. Так, я люблю футбол!', vi: 'Chào Sam! Mình là Nora. Có, mình rất thích đá bóng!', prs: 'سلام سم! من نورا هستم. بله، من فوتبال را دوست دارم!', ps: 'سلام سام! زه نورا یم. هو، زه فوټبال خوښوم!', fr: 'Salut Sam ! Je suis Nora. Oui, j’adore le foot !', pt: 'Oi Sam! Eu sou a Nora. Sim, eu amo futebol!', tl: 'Hi Sam! Ako si Nora. Oo, gusto ko ng soccer!', ko: '안녕 샘! 나는 노라야. 응, 나 축구 정말 좋아해!' } },
+          { speaker: 'A', text: 'Awesome! Pass the ball to me when you are ready.', tr: { es: '¡Genial! Pásame la pelota cuando estés lista.', ar: 'رائع! مرري الكرة لي عندما تكونين مستعدة.', zh: '太棒了！你准备好了就把球传给我。', uk: 'Чудово! Пасуй мені м’яч, коли будеш готова.', vi: 'Tuyệt quá! Chuyền bóng cho mình khi bạn sẵn sàng nhé.', prs: 'عالی! هر وقت آماده بودی توپ را به من پاس بده.', ps: 'ډېر ښه! کله چې چمتو شوې توپ ماته راپاس کړه.', fr: 'Super ! Passe-moi le ballon quand tu es prête.', pt: 'Legal! Passe a bola para mim quando estiver pronta.', tl: 'Ang galing! Ipasa mo sa akin ang bola kapag handa ka na.', ko: '멋지다! 준비되면 나에게 공을 패스해 줘.' } },
+          { speaker: 'B', text: 'Here it comes! Catch the ball!', tr: { es: '¡Aquí va! ¡Atrapa la pelota!', ar: 'ها هي قادمة! أمسك الكرة!', zh: '球来了！接住球！', uk: 'Ось летить! Лови м’яч!', vi: 'Bóng tới đây! Bắt lấy bóng nhé!', prs: 'اینک آمد! توپ را بگیر!', ps: 'دا دی راغی! توپ ونیسه!', fr: 'La voilà ! Attrape le ballon !', pt: 'Lá vai! Pegue a bola!', tl: 'Heto na! Saluhin mo ang bola!', ko: '자, 간다! 공 받아!' } }
+        ],
+        vocab: [
+          { word: 'soccer', emoji: '⚽', gloss: { es: 'fútbol', ar: 'كرة القدم', zh: '足球', uk: 'футбол', vi: 'bóng đá', prs: 'فوتبال', ps: 'فوټبال', fr: 'football', pt: 'futebol', tl: 'soccer', ko: '축구' } },
+          { word: 'play', emoji: '🤸', gloss: { es: 'jugar', ar: 'يلعب', zh: '玩 / 踢', uk: 'грати', vi: 'chơi', prs: 'بازی کردن', ps: 'لوبه کول', fr: 'jouer', pt: 'jogar', tl: 'maglaro', ko: '놀다 / 하다' } },
+          { word: 'pass', emoji: '👟', gloss: { es: 'pasar', ar: 'يمرر', zh: '传球', uk: 'пасувати', vi: 'chuyền', prs: 'پاس دادن', ps: 'پاس ورکول', fr: 'passer', pt: 'passar', tl: 'ipasa', ko: '패스하다' } },
+          { word: 'ball', emoji: '🏐', gloss: { es: 'pelota', ar: 'كرة', zh: '球', uk: 'м’яч', vi: 'quả bóng', prs: 'توپ', ps: 'توپ', fr: 'ballon', pt: 'bola', tl: 'bola', ko: '공' } }
+        ]
+      },
+
+      // -------------------- OLDER (5+) SCENES --------------------
+      {
+        id: 'o-nurse',
+        level: 'older',
+        theme: 'nurse',
+        emoji: '🩺',
+        badge: '🩺 School Nurse',
+        title: 'Visiting the School Health Office',
+        charA: { name: 'Nurse Taylor', skin: '#FBBF24', shirt: '#0D9488', hair: '#78350F' },
+        charB: { name: 'David', skin: '#B45309', shirt: '#3B82F6', hair: '#0F172A' },
+        lines: [
+          { speaker: 'A', text: 'Hello, David. Have a seat. How are you feeling today?', tr: { es: 'Hola, David. Toma asiento. ¿Cómo te sientes hoy?', ar: 'مرحباً يا ديفيد. تفضل بالجلوس. كيف تشعر اليوم؟', zh: '你好，大卫。请坐。你今天感觉怎么样？', uk: 'Привіт, Девіде. Сідай. Як ти почуваєшся сьогодні?', vi: 'Chào David. Mời em ngồi. Hôm nay em cảm thấy thế nào?', prs: 'سلام دیوید. بنشین. امروز چه احساسی داری؟', ps: 'سلام ډیویډ. کښېنه. نن څنګه احساس کوې؟', fr: 'Bonjour David. Assieds-toi. Comment te sens-tu aujourd’hui ?', pt: 'Olá, David. Sente-se. Como você está se sentindo hoje?', tl: 'Kumusta, David. Maupo ka. Ano ang pakiramdam mo ngayon?', ko: '안녕, 데이비드. 자리에 앉으렴. 오늘 몸이 어떠니?' } },
+          { speaker: 'B', text: 'I have a bad headache and my throat hurts.', tr: { es: 'Tengo un fuerte dolor de cabeza y me duele la garganta.', ar: 'لدي صداع شديد وحلقي يؤلمني.', zh: '我头痛得厉害，而且喉咙痛。', uk: 'У мене сильно болить голова і горло.', vi: 'Em bị đau đầu dữ dội và đau họng.', prs: 'من سردردی شدید دارم و گلویم درد می‌کند.', ps: 'زه سخت سر درد لرم او ستونی مې درد کوي.', fr: 'J’ai très mal à la tête et j’ai mal à la gorge.', pt: 'Estou com uma dor de cabeça forte e minha garganta dói.', tl: 'Masakit na masakit ang ulo ko at masakit ang lalamunan ko.', ko: '머리가 많이 아프고 목도 아파요.' } },
+          { speaker: 'A', text: 'Let me check your temperature. Did you drink water this morning?', tr: { es: 'Déjame tomar tu temperatura. ¿Bebiste agua esta mañana?', ar: 'دعني أقيس درجة حرارتك. هل شربت الماء هذا الصباح؟', zh: '让我量一下你的体温。你今天早上喝水了吗？', uk: 'Дозволь виміряти температуру. Ти пив воду сьогодні вранці?', vi: 'Để cô đo nhiệt độ cho em. Sáng nay em đã uống nước chưa?', prs: 'بگذار تب تو را چک کنم. آیا امروز صبح آب نوشیدی؟', ps: 'اجازه راکړه ستا تبه وګورم. ایا نن سهار دې اوبه څښلې دي؟', fr: 'Laisse-moi prendre ta température. As-tu bu de l’eau ce matin ?', pt: 'Deixe-me verificar sua temperatura. Você bebeu água hoje de manhã?', tl: 'Tingnan natin ang temperatura mo. Uminom ka ba ng tubig kaninang umaga?', ko: '체온을 재어 보자. 오늘 아침에 물은 마셨니?' } },
+          { speaker: 'B', text: 'Not yet. May I please have a cup of water and call home?', tr: { es: 'Todavía no. ¿Puedo tomar un vaso de agua y llamar a casa, por favor?', ar: 'ليس بعد. هل يمكنني الحصول على كوب ماء والاتصال بالمنزل من فضلك؟', zh: '还没有。请问我可以喝一杯水并给家里打电话吗？', uk: 'Ще ні. Чи можу я випити склянку води і зателефонувати додому?', vi: 'Dạ chưa. Cho em xin một cốc nước và gọi về nhà được không ạ?', prs: 'هنوز نه. آیا می‌توانم یک گیلاس آب بنوشم و به خانه زنگ بزنم؟', ps: 'لا نه. ایا زه کولی شم یو ګیلاس اوبه وڅښم او کور ته زنګ ووهم؟', fr: 'Pas encore. Puis-je avoir un verre d’eau et appeler chez moi ?', pt: 'Ainda não. Posso beber um copo de água e ligar para casa?', tl: 'Hindi pa po. Maaari po ba akong uminom ng tubig at tumawag sa bahay?', ko: '아직요. 물 한 잔 마시고 집에 전화해도 될까요?' } }
+        ],
+        vocab: [
+          { word: 'headache', emoji: '🤕', gloss: { es: 'dolor de cabeza', ar: 'صداع', zh: '头痛', uk: 'головний біль', vi: 'đau đầu', prs: 'سردردی', ps: 'سر درد', fr: 'mal de tête', pt: 'dor de cabeça', tl: 'sakit ng ulo', ko: '두통' } },
+          { word: 'throat', emoji: '🗣️', gloss: { es: 'garganta', ar: 'حلق', zh: '喉咙', uk: 'горло', vi: 'cổ họng', prs: 'گلو', ps: 'ستونی', fr: 'gorge', pt: 'garganta', tl: 'lalamunan', ko: '목구멍' } },
+          { word: 'temperature', emoji: '🌡️', gloss: { es: 'temperatura', ar: 'درجة الحرارة', zh: '体温', uk: 'температура', vi: 'nhiệt độ', prs: 'درجه حرارت', ps: 'تودوخه', fr: 'température', pt: 'temperatura', tl: 'temperatura', ko: '체온' } },
+          { word: 'water', emoji: '💧', gloss: { es: 'agua', ar: 'ماء', zh: '水', uk: 'вода', vi: 'nước', prs: 'آب', ps: 'اوبه', fr: 'eau', pt: 'água', tl: 'tubig', ko: '물' } }
+        ]
+      },
+      {
+        id: 'o-bus',
+        level: 'older',
+        theme: 'bus',
+        emoji: '🚌',
+        badge: '🚌 City Bus',
+        title: 'Taking the Public Bus',
+        charA: { name: 'Driver Rosa', skin: '#D97706', shirt: '#1D4ED8', hair: '#1E293B' },
+        charB: { name: 'Omar', skin: '#92400E', shirt: '#059669', hair: '#0F172A' },
+        lines: [
+          { speaker: 'A', text: 'Good afternoon! Welcome aboard. Where are you heading?', tr: { es: '¡Buenas tardes! Bienvenido a bordo. ¿Hacia dónde vas?', ar: 'مساء الخير! أهلاً بك على متن الحافلة. إلى أين أنت متجه؟', zh: '下午好！欢迎乘车。你要去哪里？', uk: 'Добрий день! Ласкаво просимо. Куди ви прямуєте?', vi: 'Chào buổi chiều! Chào mừng lên xe. Bạn đang đi đâu vậy?', prs: 'عصر بخیر! خوش آمدید. به کجا می‌روید؟', ps: 'ماسپښین مو پخیر! ښه راغلاست. تاسو چیرته ځئ؟', fr: 'Bonjour ! Bienvenue à bord. Où allez-vous ?', pt: 'Boa tarde! Bem-vindo a bordo. Para onde você está indo?', tl: 'Magandang hapon! Tuloy ka. Saan ka pupunta?', ko: '안녕하세요! 어서 타세요. 어디로 가시나요?' } },
+          { speaker: 'B', text: 'Excuse me, does this bus stop near the public library?', tr: { es: 'Disculpe, ¿este autobús para cerca de la biblioteca pública?', ar: 'عفواً، هل تتوقف هذه الحافلة بالقرب من المكتبة العامة؟', zh: '请问这辆公交车在公共图书馆附近停靠吗？', uk: 'Вибачте, чи зупиняється цей автобус біля публічної бібліотеки?', vi: 'Xin lỗi, xe buýt này có dừng gần thư viện công cộng không?', prs: 'ببخشید، آیا این بس نزدیک کتابخانه عامه توقف می‌کند؟', ps: 'بخښنه غواړم، ایا دا بس عامه کتابتون ته نږدې ودریږي؟', fr: 'Excusez-moi, ce bus s’arrête-t-il près de la bibliothèque publique ?', pt: 'Com licença, este ônibus para perto da biblioteca pública?', tl: 'Paumanhin po, humihinto ba ang bus na ito malapit sa pampublikong aklatan?', ko: '실례합니다, 이 버스가 공공 도서관 근처에 서나요?' } },
+          { speaker: 'A', text: 'Yes, it stops right across from the library on Main Street.', tr: { es: 'Sí, para justo enfrente de la biblioteca en la calle Main.', ar: 'نعم، تتوقف مباشرة مقابل المكتبة في الشارع الرئيسي.', zh: '是的，它就停在主街图书馆的正对面。', uk: 'Так, він зупиняється прямо навпроти бібліотеки на Мейн-стріт.', vi: 'Có, xe dừng ngay đối diện thư viện trên đường Main.', prs: 'بله، دقیقاً روبروی کتابخانه در سرک اصلی توقف می‌کند.', ps: 'هو، دا په اصلي سړک کې د کتابتون مخامخ ودریږي.', fr: 'Oui, il s’arrête juste en face de la bibliothèque sur Main Street.', pt: 'Sim, ele para bem em frente à biblioteca na Main Street.', tl: 'Oo, humihinto ito sa tapat mismo ng aklatan sa Main Street.', ko: '네, 메인 스트리트에 있는 도서관 바로 맞은편에 섭니다.' } },
+          { speaker: 'B', text: 'Thank you so much! Could you please tell me when we get there?', tr: { es: '¡Muchas gracias! ¿Podría decirme cuando lleguemos allí, por favor?', ar: 'شكراً جزيلاً! هل يمكنك إخباري عندما نصل إلى هناك من فضلك؟', zh: '非常感谢！请问到了那里能告诉我一声吗？', uk: 'Дуже дякую! Чи не могли б ви сказати мені, коли ми туди доїдемо?', vi: 'Cảm ơn bác rất nhiều! Khi nào tới nơi bác báo giúp cháu nhé?', prs: 'بسیار تشکر! لطفاً وقتی آنجا رسیدیم به من خبر می‌دهید؟', ps: 'ډېره مننه! مهرباني وکړئ کله چې هلته ورسیدو ما ته ووایاست؟', fr: 'Merci beaucoup ! Pourriez-vous me dire quand nous y serons ?', pt: 'Muito obrigado! Você poderia me avisar quando chegarmos lá?', tl: 'Maraming salamat po! Maaari niyo po bang sabihin sa akin kapag naroon na tayo?', ko: '정말 감사합니다! 거기에 도착하면 저에게 알려주시겠어요?' } }
+        ],
+        vocab: [
+          { word: 'library', emoji: '📚', gloss: { es: 'biblioteca', ar: 'مكتبة', zh: '图书馆', uk: 'бібліотека', vi: 'thư viện', prs: 'کتابخانه', ps: 'کتابتون', fr: 'bibliothèque', pt: 'biblioteca', tl: 'aklatan', ko: '도서관' } },
+          { word: 'street', emoji: '🛣️', gloss: { es: 'calle', ar: 'شارع', zh: '街道', uk: 'вулиця', vi: 'đường phố', prs: 'سرک', ps: 'سړک', fr: 'rue', pt: 'rua', tl: 'kalye', ko: '거리' } },
+          { word: 'across', emoji: '↔️', gloss: { es: 'enfrente / al otro lado', ar: 'مقابل / عبر', zh: '对面', uk: 'навпроти', vi: 'đối diện', prs: 'روبرو', ps: 'مخامخ', fr: 'en face', pt: 'em frente', tl: 'sa tapat', ko: '맞은편에' } },
+          { word: 'stop', emoji: '🚏', gloss: { es: 'parada / parar', ar: 'محطة / يتوقف', zh: '站 / 停靠', uk: 'зупинка', vi: 'trạm dừng', prs: 'توقفگاه', ps: 'تمځای', fr: 'arrêt', pt: 'ponto / parar', tl: 'hinto', ko: '정류장 / 멈추다' } }
+        ]
+      },
+      {
+        id: 'o-market',
+        level: 'older',
+        theme: 'market',
+        emoji: '🛒',
+        badge: '🛒 At the Market',
+        title: 'Asking for Items at the Store',
+        charA: { name: 'Clerk Elena', skin: '#FCD34D', shirt: '#7C3AED', hair: '#451A03' },
+        charB: { name: 'Sofia', skin: '#D97706', shirt: '#E11D48', hair: '#1E293B' },
+        lines: [
+          { speaker: 'A', text: 'Hi there! Can I help you find anything in the store today?', tr: { es: '¡Hola! ¿Puedo ayudarte a encontrar algo en la tienda hoy?', ar: 'مرحباً! هل يمكنني مساعدتك في العثور على أي شيء في المتجر اليوم؟', zh: '你好！今天我能帮你找点什么吗？', uk: 'Привіт! Чи можу я допомогти вам щось знайти в магазині сьогодні?', vi: 'Xin chào! Hôm nay tôi có thể giúp bạn tìm gì trong cửa hàng không?', prs: 'سلام! امروز در فروشگاه در یافتن چیزی کمکتان کرده می‌توانم؟', ps: 'سلام! نن په پلورنځي کې د کوم شي په موندلو کې مرسته کولی شم؟', fr: 'Bonjour ! Puis-je vous aider à trouver quelque chose aujourd’hui ?', pt: 'Olá! Posso ajudar você a encontrar algo na loja hoje?', tl: 'Kumusta! Matutulungan ba kitang maghanap ng anumang bagay sa tindahan ngayon?', ko: '안녕하세요! 오늘 매장에서 찾으시는 물건이 있으신가요?' } },
+          { speaker: 'B', text: 'Yes, please. Where can I find brown rice and black beans?', tr: { es: 'Sí, por favor. ¿Dónde puedo encontrar arroz integral y frijoles negros?', ar: 'نعم، من فضلك. أين يمكنني أن أجد الأرز البني والفاصوليا السوداء؟', zh: '是的，请问在哪里可以找到糙米和黑豆？', uk: 'Так, будь ласка. Де я можу знайти коричневий рис і чорну квасолю?', vi: 'Vâng, làm ơn. Tôi có thể tìm gạo lứt và đậu đen ở đâu?', prs: 'بله لطفاً. برنج نصواری و لوبیای سیاه را در کجا پیدا کرده می‌توانم؟', ps: 'هو مهرباني وکړئ. نسواري وریجې او تور لوبیا چیرته موندلی شم؟', fr: 'Oui, s’il vous plaît. Où puis-je trouver du riz complet et des haricots noirs ?', pt: 'Sim, por favor. Onde posso encontrar arroz integral e feijão preto?', tl: 'Opo, pakiusap. Saan ko mahahanap ang brown rice at black beans?', ko: '네, 현미와 검은콩은 어디에서 찾을 수 있나요?' } },
+          { speaker: 'A', text: 'They are in aisle four, right next to the olive oil.', tr: { es: 'Están en el pasillo cuatro, justo al lado del aceite de oliva.', ar: 'إنها في الممر الرابع، بجانب زيت الزيتون مباشرة.', zh: '它们在四号通道，就在橄榄油旁边。', uk: 'Вони у четвертому ряду, одразу біля оливкової олії.', vi: 'Chúng ở lối đi số bốn, ngay cạnh dầu ô liu.', prs: 'آن‌ها در راهروی چهارم، دقیقاً پهلوی روغن زیتون هستند.', ps: 'هغه په څلورم دهلیز کې دي، د زیتون غوړي ترڅنګ.', fr: 'Ils sont dans l’allée quatre, juste à côté de l’huile d’olive.', pt: 'Eles estão no corredor quatro, bem ao lado do azeite.', tl: 'Nasa aisle four sila, sa tabi mismo ng olive oil.', ko: '4번 통로에 있고, 올리브 오일 바로 옆에 있습니다.' } },
+          { speaker: 'B', text: 'I see the sign now. Thank you for your help!', tr: { es: 'Ya veo el letrero. ¡Gracias por tu ayuda!', ar: 'أرى اللافتة الآن. شكراً لمساعدتك!', zh: '我现在看到标志牌了。谢谢你的帮助！', uk: 'Я вже бачу табличку. Дякую за допомогу!', vi: 'Tôi thấy biển chỉ dẫn rồi. Cảm ơn sự giúp đỡ của bạn!', prs: 'حالا لوحه را می‌بینم. از کمک شما تشکر!', ps: 'زه اوس لوحه وینم. ستاسو د مرستې مننه!', fr: 'Je vois le panneau maintenant. Merci pour votre aide !', pt: 'Estou vendo a placa agora. Obrigado pela sua ajuda!', tl: 'Nakikita ko na ang karatula ngayon. Salamat sa tulong mo!', ko: '이제 표지판이 보이네요. 도와주셔서 감사합니다!' } }
+        ],
+        vocab: [
+          { word: 'aisle', emoji: '🛒', gloss: { es: 'pasillo', ar: 'ممر', zh: '通道 / 货架区', uk: 'ряд / прохід', vi: 'lối đi', prs: 'راهرو', ps: 'دهلیز', fr: 'allée', pt: 'corredor', tl: 'pasilyo', ko: '통로' } },
+          { word: 'beans', emoji: '🫘', gloss: { es: 'frijoles', ar: 'فاصوليا', zh: '豆子', uk: 'квасоля', vi: 'đậu', prs: 'لوبیا', ps: 'لوبیا', fr: 'haricots', pt: 'feijão', tl: 'beans', ko: '콩' } },
+          { word: 'next to', emoji: '➡️', gloss: { es: 'al lado de', ar: 'بجانب', zh: '在……旁边', uk: 'поруч із', vi: 'bên cạnh', prs: 'پهلوی', ps: 'ترڅنګ', fr: 'à côté de', pt: 'ao lado de', tl: 'sa tabi ng', ko: '옆에' } },
+          { word: 'sign', emoji: '🪧', gloss: { es: 'letrero / señal', ar: 'لافتة', zh: '标志牌', uk: 'табличка', vi: 'biển báo', prs: 'لوحه', ps: 'لوحه', fr: 'panneau', pt: 'placa', tl: 'karatula', ko: '표지판' } }
+        ]
+      }
+    ];
+
+    const UI_TRANSLATIONS = {
+      es: 'Instrucciones: 1) Mira la escena animada. 2) Practica decir las palabras clave. 3) Habla las líneas del personaje B.',
+      ar: 'التعليمات: 1) شاهد المشهد المتحرك. 2) تدرب على نطق الكلمات الأساسية. 3) انطق جمل الشخصية B.',
+      zh: '说明：1）观看动画情景。2）练习朗读关键词。3）扮演角色 B 说出对话台词。',
+      uk: 'Інструкція: 1) Перегляньте анімовану сцену. 2) Потренуйтеся вимовляти ключові слова. 3) Озвучте репліки персонажа B.',
+      vi: 'Hướng dẫn: 1) Xem cảnh hoạt hình. 2) Luyện phát âm các từ khóa. 3) Nói lời thoại của Nhân vật B.',
+      prs: 'رهنمایی: ۱) صحنه انیمیشن را تماشا کنید. ۲) تلفظ کلمات کلیدی را تمرین کنید. ۳) جملات شخصیت B را بگویید.',
+      ps: 'لارښوونه: ۱) متحرکه صحنه وګورئ. ۲) د کلیدي کلمو تلفظ تمرین کړئ. ۳) د B کرکټر خبرې وکړئ.',
+      fr: 'Instructions : 1) Regardez la scène animée. 2) Prononcez les mots-clés. 3) Dites les répliques du personnage B.',
+      pt: 'Instruções: 1) Assista à cena animada. 2) Pratique as palavras-chave. 3) Fale as falas do personagem B.',
+      tl: 'Panuto: 1) Panoorin ang animated scene. 2) Magsanay sa pagbigkas ng mga susing salita. 3) Sabihin ang mga linya ni Character B.',
+      ko: '안내: 1) 애니메이션 장면을 시청하세요. 2) 핵심 단어 발음을 연습하세요. 3) 캐릭터 B의 대사를 말해 보세요.'
+    };
+
+    const LANG_LABELS = {
+      none: 'English Only',
+      es: 'Spanish (Español)',
+      ar: 'Arabic (العربية)',
+      zh: 'Mandarin Chinese (中文)',
+      uk: 'Ukrainian (Українська)',
+      vi: 'Vietnamese (Tiếng Việt)',
+      prs: 'Dari (دری)',
+      ps: 'Pashto (پښتو)',
+      fr: 'French (Français)',
+      pt: 'Portuguese (Português)',
+      tl: 'Tagalog',
+      ko: 'Korean (한국어)'
+    };
+
+    // =========================================================================
+    // 2. STATE & SESSION PROGRESS TRACKING
+    // =========================================================================
+    const urlParams = new URLSearchParams(window.location.search);
+
+    function getStoredStars() {
+      try { return parseInt(localStorage.getItem('ell_studio_stars') || '0', 10) || 0; } catch (e) { return 0; }
+    }
+    function setStoredStars(val) {
+      try { localStorage.setItem('ell_studio_stars', String(val)); } catch (e) {}
+    }
+    function getStoredProgress() {
+      try {
+        const raw = localStorage.getItem('ell_studio_progress');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object' && parsed.scenes) return parsed;
+        }
+      } catch (e) {}
+      return { studentName: '', scenes: {} };
+    }
+    function saveProgress() {
+      try { localStorage.setItem('ell_studio_progress', JSON.stringify(sessionProgress)); } catch (e) {}
+    }
+
+    let sessionProgress = getStoredProgress();
+
+    let state = {
+      level: urlParams.get('level') === 'older' ? 'older' : 'kids',
+      sceneId: urlParams.get('level') === 'older' ? 'o-nurse' : 'k-cafeteria',
+      lang: 'none',
+      speed: 0.75,
+      stars: getStoredStars(),
+      customScene: null,
+      isPlayingScene: false,
+      currentLineIndex: 0,
+      speakingRole: null // 'A' | 'B' | null
+    };
+
+    // Decode Teacher Custom Scene (?c=...)
+    const encodedCustom = urlParams.get('c');
+    if (encodedCustom) {
+      try {
+        const parsed = JSON.parse(decodeURIComponent(escape(atob(encodedCustom))));
+        if (parsed && parsed.title && parsed.lines) state.customScene = parsed;
+      } catch (e) {
+        console.warn('Invalid custom scene link.');
+      }
+    }
+
+    function getActiveScene() {
+      if (state.customScene) return state.customScene;
+      const found = SCENES.find((s) => s.id === state.sceneId && s.level === state.level);
+      if (found) return found;
+      const fallback = SCENES.find((s) => s.level === state.level) || SCENES[0];
+      state.sceneId = fallback.id;
+      return fallback;
+    }
+
+    function ensureSceneLog(scene) {
+      const id = scene.id || 'custom';
+      if (!sessionProgress.scenes[id]) {
+        sessionProgress.scenes[id] = {
+          id,
+          title: scene.title,
+          wordScores: {}, // word -> best %
+          lineScores: {}, // lineIdx -> best %
+          completed: false
+        };
+      }
+      return sessionProgress.scenes[id];
+    }
+
+    // =========================================================================
+    // 3. TOAST & SPEECH HELPERS
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = type === 'success'
+        ? 'bg-emerald-800 text-white border-emerald-700'
+        : 'bg-slate-900 text-white border-slate-700';
+      toast.className = `${colors} border px-4 py-2.5 rounded-2xl shadow-lg text-sm font-bold text-center transition-all duration-300 opacity-0 -translate-y-2`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => toast.classList.remove('opacity-0', '-translate-y-2'));
+      setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 2600);
+    }
+
+    function speakText(text, rate = state.speed, pitch = 1.0, onBoundaryWord = null, onEnd = null) {
+      if (!('speechSynthesis' in window)) {
+        showToast('Speech audio is not supported in this browser.');
+        if (onEnd) onEnd();
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'en-US';
+      utterance.rate = rate;
+      utterance.pitch = pitch;
+
+      if (onBoundaryWord) {
+        utterance.onboundary = (event) => {
+          if (event.name === 'word') onBoundaryWord(event.charIndex);
+        };
+      }
+      utterance.onend = () => { if (onEnd) onEnd(); };
+      utterance.onerror = () => { if (onEnd) onEnd(); };
+      window.speechSynthesis.speak(utterance);
+    }
+
+    // =========================================================================
+    // 4. ANIMATED SVG STAGE BUILDER (NO EXTERNAL IMAGES OR VIDEOS)
+    // =========================================================================
+    function buildAnimatedStageSVG(scene) {
+      const themes = {
+        cafeteria: { sky: '#FEF3C7', wall: '#FDE68A', floor: '#D97706', propEmoji: '🍎', tableColor: '#92400E' },
+        classroom: { sky: '#E0F2FE', wall: '#BAE6FD', floor: '#0284C7', propEmoji: '📚', tableColor: '#78350F' },
+        nurse:     { sky: '#CCFBF1', wall: '#99F6E4', floor: '#0F766E', propEmoji: '🩺', tableColor: '#115E59' },
+        park:      { sky: '#DCFCE7', wall: '#BBF7D0', floor: '#16A34A', propEmoji: '⚽', tableColor: '#15803D' },
+        bus:       { sky: '#DBEAFE', wall: '#BFDBFE', floor: '#1E40AF', propEmoji: '🚌', tableColor: '#1E3A8A' },
+        market:    { sky: '#F3E8FF', wall: '#E9D5FF', floor: '#6B21A8', propEmoji: '🛒', tableColor: '#581C87' }
+      };
+      const t = themes[scene.theme] || themes.classroom;
+      const cA = scene.charA || { name: 'Speaker A', skin: '#D97706', shirt: '#2563EB', hair: '#1E293B' };
+      const cB = scene.charB || { name: 'Speaker B', skin: '#F59E0B', shirt: '#10B981', hair: '#451A03' };
+
+      const speakAClass = state.speakingRole === 'A' ? 'character-speaking' : '';
+      const speakBClass = state.speakingRole === 'B' ? 'character-speaking' : '';
+      const bubbleAOpacity = state.speakingRole === 'A' ? '1' : '0.25';
+      const bubbleBOpacity = state.speakingRole === 'B' ? '1' : '0.25';
+
+      return `
+        <svg viewBox="0 0 640 230" class="w-full h-44 sm:h-56 block select-none" role="img" aria-label="Animated conversation scene between ${cA.name} and ${cB.name}">
+          <!-- Backdrop -->
+          <rect width="640" height="175" fill="${t.sky}" />
+          <rect y="175" width="640" height="55" fill="${t.floor}" opacity="0.25" />
+          <line x1="0" y1="175" x2="640" y2="175" stroke="${t.floor}" stroke-width="3" opacity="0.4" />
+
+          <!-- Decorative Background Window / Arch -->
+          <rect x="245" y="22" width="150" height="95" rx="18" fill="#FFFFFF" opacity="0.7" stroke="${t.wall}" stroke-width="4" />
+          <text x="320" y="82" text-anchor="middle" font-size="44" class="prop-float">${t.propEmoji}</text>
+
+          <!-- Center Counter / Desk -->
+          <rect x="220" y="152" width="200" height="45" rx="10" fill="${t.tableColor}" opacity="0.85" />
+
+          <!-- CHARACTER A (Left) -->
+          <g id="svg-char-a" class="${speakAClass}" transform="translate(135, 55)">
+            <!-- Speech Indicator Pill -->
+            <g opacity="${bubbleAOpacity}">
+              <rect x="-48" y="-42" width="96" height="26" rx="13" fill="#0F172A" />
+              <text x="0" y="-25" text-anchor="middle" fill="#FDE047" font-size="11" font-weight="800">${cA.name}</text>
+            </g>
+            <!-- Torso -->
+            <rect x="-34" y="68" width="68" height="62" rx="22" fill="${cA.shirt}" />
+            <!-- Head -->
+            <circle cx="0" cy="34" r="30" fill="${cA.skin}" />
+            <!-- Hair -->
+            <path d="M -30 28 Q 0 -10 30 28 Q 22 8 0 8 Q -22 8 -30 28 Z" fill="${cA.hair}" />
+            <!-- Eyes -->
+            <circle cx="-10" cy="32" r="3.5" fill="#0F172A" />
+            <circle cx="10" cy="32" r="3.5" fill="#0F172A" />
+            <!-- Animated Mouth -->
+            <ellipse class="mouth-shape" cx="0" cy="46" rx="7" ry="4.5" fill="#7F1D1D" />
+          </g>
+
+          <!-- CHARACTER B (Right - Student Role) -->
+          <g id="svg-char-b" class="${speakBClass}" transform="translate(505, 55)">
+            <!-- Speech Indicator Pill -->
+            <g opacity="${bubbleBOpacity}">
+              <rect x="-54" y="-42" width="108" height="26" rx="13" fill="#065F46" />
+              <text x="0" y="-25" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="800">${cB.name} (You)</text>
+            </g>
+            <!-- Torso -->
+            <rect x="-34" y="68" width="68" height="62" rx="22" fill="${cB.shirt}" />
+            <!-- Head -->
+            <circle cx="0" cy="34" r="30" fill="${cB.skin}" />
+            <!-- Hair -->
+            <path d="M -31 30 Q 0 -12 31 30 Q 18 10 0 10 Q -18 10 -31 30 Z" fill="${cB.hair}" />
+            <!-- Eyes -->
+            <circle cx="-10" cy="32" r="3.5" fill="#0F172A" />
+            <circle cx="10" cy="32" r="3.5" fill="#0F172A" />
+            <!-- Animated Mouth -->
+            <ellipse class="mouth-shape" cx="0" cy="46" rx="7" ry="4.5" fill="#7F1D1D" />
+          </g>
+        </svg>
+      `;
+    }
+
+    // =========================================================================
+    // 5. RENDER FUNCTIONS
+    // =========================================================================
+    function renderAll() {
+      document.body.classList.toggle('kids-mode', state.level === 'kids');
+
+      // Level toggle
+      const btnKids = document.getElementById('btn-level-kids');
+      const btnOlder = document.getElementById('btn-level-older');
+      if (state.level === 'kids') {
+        btnKids.className = 'px-3.5 py-2 rounded-xl text-sm font-extrabold bg-white text-slate-900 shadow-sm cursor-pointer';
+        btnOlder.className = 'px-3.5 py-2 rounded-xl text-sm font-bold text-slate-600 hover:text-slate-900 cursor-pointer';
+      } else {
+        btnOlder.className = 'px-3.5 py-2 rounded-xl text-sm font-extrabold bg-white text-slate-900 shadow-sm cursor-pointer';
+        btnKids.className = 'px-3.5 py-2 rounded-xl text-sm font-bold text-slate-600 hover:text-slate-900 cursor-pointer';
+      }
+
+      // Speed toggle
+      const btnSlow = document.getElementById('btn-speed-slow');
+      const btnNorm = document.getElementById('btn-speed-normal');
+      if (state.speed === 0.75) {
+        btnSlow.className = 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-slate-900 shadow-sm cursor-pointer';
+        btnNorm.className = 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 cursor-pointer';
+      } else {
+        btnNorm.className = 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-slate-900 shadow-sm cursor-pointer';
+        btnSlow.className = 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 cursor-pointer';
+      }
+
+      document.getElementById('star-count').textContent = state.stars;
+
+      // Translated instruction banner
+      const banner = document.getElementById('translated-banner');
+      if (state.lang !== 'none' && UI_TRANSLATIONS[state.lang]) {
+        banner.textContent = UI_TRANSLATIONS[state.lang];
+        banner.dir = ['ar', 'prs', 'ps'].includes(state.lang) ? 'rtl' : 'ltr';
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      // Scene Selector Pills
+      const pills = document.getElementById('scene-pills');
+      pills.innerHTML = '';
+      document.getElementById('custom-badge').classList.toggle('hidden', !state.customScene);
+
+      const levelScenes = SCENES.filter((s) => s.level === state.level);
+      levelScenes.forEach((sc) => {
+        const isSelected = !state.customScene && state.sceneId === sc.id;
+        const log = sessionProgress.scenes[sc.id];
+        const doneStar = log && log.completed ? ' ⭐' : '';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = isSelected
+          ? 'bg-slate-900 text-white font-extrabold px-4 py-2.5 rounded-2xl text-xs sm:text-sm shadow-sm transition cursor-pointer text-center'
+          : 'bg-white hover:bg-amber-50 text-slate-800 border border-stone-200 font-bold px-4 py-2.5 rounded-2xl text-xs sm:text-sm transition cursor-pointer text-center';
+        btn.textContent = `${sc.badge}${doneStar}`;
+        btn.onclick = () => {
+          stopScenePlayback();
+          state.customScene = null;
+          state.sceneId = sc.id;
+          state.currentLineIndex = 0;
+          document.getElementById('roleplay-playback-bar').classList.add('hidden');
+          renderAll();
+        };
+        pills.appendChild(btn);
+      });
+
+      const active = getActiveScene();
+      const log = ensureSceneLog(active);
+      saveProgress();
+
+      document.getElementById('scene-emoji').textContent = active.emoji || '🎬';
+      document.getElementById('scene-title-text').textContent = active.title;
+
+      // Render Animated SVG Stage
+      document.getElementById('svg-stage-wrapper').innerHTML = buildAnimatedStageSVG(active);
+
+      // Render Line Selector Dots & Current Subtitle
+      renderSubtitleState(active, state.currentLineIndex);
+
+      // Render Step 2: Key Vocabulary Pronunciation Cards
+      renderVocabCards(active, log);
+
+      // Render Step 3: Interactive Roleplay Lines
+      renderRoleplayLines(active, log);
+
+      // Update Print Report Modal
+      renderPrintReport();
+    }
+
+    function renderSubtitleState(scene, lineIdx) {
+      const line = scene.lines[lineIdx] || scene.lines[0];
+      const speakerName = line.speaker === 'A'
+        ? (scene.charA?.name || 'Speaker A')
+        : `${scene.charB?.name || 'Speaker B'} (You)`;
+
+      document.getElementById('active-speaker-badge').textContent = speakerName;
+      document.getElementById('line-counter-badge').textContent = `Line ${lineIdx + 1} of ${scene.lines.length}`;
+
+      const subBox = document.getElementById('karaoke-subtitle');
+      subBox.innerHTML = '';
+      let cursor = 0;
+      line.text.split(/(\s+)/).forEach((seg) => {
+        if (/^\s+$/.test(seg)) {
+          cursor += seg.length;
+          return;
+        }
+        const span = document.createElement('span');
+        span.textContent = seg;
+        span.dataset.start = cursor;
+        span.dataset.end = cursor + seg.length;
+        span.className = 'karaoke-word';
+        subBox.appendChild(span);
+        cursor += seg.length;
+      });
+
+      const trEl = document.getElementById('translated-subtitle');
+      const trText = (state.lang !== 'none' && line.tr && line.tr[state.lang]) ? line.tr[state.lang] : '';
+      trEl.textContent = trText;
+      trEl.dir = ['ar', 'prs', 'ps'].includes(state.lang) ? 'rtl' : 'ltr';
+
+      // Dots to play any individual line
+      const dots = document.getElementById('line-selector-dots');
+      dots.innerHTML = '';
+      scene.lines.forEach((ln, idx) => {
+        const dotBtn = document.createElement('button');
+        dotBtn.type = 'button';
+        dotBtn.className = idx === lineIdx
+          ? 'bg-amber-400 text-slate-950 font-extrabold text-xs px-3 py-1 rounded-full cursor-pointer'
+          : 'bg-stone-200 hover:bg-stone-300 text-slate-700 font-bold text-xs px-3 py-1 rounded-full cursor-pointer';
+        dotBtn.textContent = `Line ${idx + 1} (${ln.speaker})`;
+        dotBtn.onclick = () => {
+          stopScenePlayback();
+          playSingleSceneLine(scene, idx, false);
+        };
+        dots.appendChild(dotBtn);
+      });
+    }
+
+    function renderVocabCards(scene, log) {
+      const grid = document.getElementById('vocab-practice-grid');
+      grid.innerHTML = '';
+
+      (scene.vocab || []).forEach((v) => {
+        const bestScore = log.wordScores[v.word];
+        const gloss = (state.lang !== 'none' && v.gloss && v.gloss[state.lang]) ? v.gloss[state.lang] : '';
+
+        const card = document.createElement('div');
+        card.className = 'bg-[#FAF8F5] border border-stone-200/90 rounded-2xl p-4 flex flex-col justify-between gap-2.5 text-center';
+
+        const scoreBadge = bestScore !== undefined
+          ? `<span class="inline-block text-xs font-extrabold px-2.5 py-0.5 rounded-full ${bestScore >= 80 ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'}">Pronunciation: ${bestScore}%</span>`
+          : '<span class="inline-block text-[11px] font-semibold text-slate-400">Not practiced yet</span>';
+
+        card.innerHTML = `
+          <div>
+            <div class="text-3xl mb-1">${v.emoji || '🔤'}</div>
+            <div class="font-extrabold text-lg text-slate-900">${v.word}</div>
+            ${gloss ? `<div class="text-xs font-bold text-indigo-800 mt-0.5">${gloss}</div>` : ''}
+            <div class="mt-1.5">${scoreBadge}</div>
+          </div>
+        `;
+
+        const btnRow = document.createElement('div');
+        btnRow.className = 'grid grid-cols-2 gap-1.5 mt-1';
+
+        const hearBtn = document.createElement('button');
+        hearBtn.type = 'button';
+        hearBtn.className = 'bg-white hover:bg-amber-50 border border-stone-200 text-slate-800 font-bold py-2 rounded-xl text-xs transition cursor-pointer';
+        hearBtn.innerHTML = '🔊 Hear';
+        hearBtn.onclick = () => speakText(v.word, 0.75);
+
+        const sayBtn = document.createElement('button');
+        sayBtn.type = 'button';
+        sayBtn.className = 'bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 rounded-xl text-xs transition cursor-pointer';
+        sayBtn.innerHTML = '🎙️ Say';
+        sayBtn.onclick = () => evaluateWordPronunciation(v.word, sayBtn);
+
+        btnRow.appendChild(hearBtn);
+        btnRow.appendChild(sayBtn);
+        card.appendChild(btnRow);
+        grid.appendChild(card);
+      });
+    }
+
+    function renderRoleplayLines(scene, log) {
+      const list = document.getElementById('dialogue-roleplay-list');
+      list.innerHTML = '';
+
+      scene.lines.forEach((ln, idx) => {
+        const isStudentTurn = ln.speaker === 'B';
+        const speakerLabel = isStudentTurn
+          ? `🧒 ${scene.charB?.name || 'Character B'} (Your Line)`
+          : `🗣️ ${scene.charA?.name || 'Character A'}`;
+        const trText = (state.lang !== 'none' && ln.tr && ln.tr[state.lang]) ? ln.tr[state.lang] : '';
+        const lineScore = log.lineScores[idx];
+
+        const row = document.createElement('div');
+        row.className = isStudentTurn
+          ? 'bg-emerald-50/60 border-2 border-emerald-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3'
+          : 'bg-[#FAF8F5] border border-stone-200/90 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3';
+
+        const left = document.createElement('div');
+        left.className = 'flex-1 min-w-[220px]';
+        left.innerHTML = `
+          <div class="flex items-center gap-2 mb-1">
+            <span class="text-xs font-extrabold uppercase tracking-wider ${isStudentTurn ? 'text-emerald-800' : 'text-slate-500'}">${speakerLabel}</span>
+            ${lineScore !== undefined ? `<span class="text-xs font-extrabold bg-white border border-emerald-300 text-emerald-900 px-2 py-0.5 rounded-full">Score: ${lineScore}%</span>` : ''}
+          </div>
+          <p class="font-extrabold text-base sm:text-lg text-slate-900">${ln.text}</p>
+          ${trText ? `<p class="text-xs sm:text-sm text-indigo-900 font-medium mt-0.5">${trText}</p>` : ''}
+        `;
+
+        const actions = document.createElement('div');
+        actions.className = 'flex items-center gap-2 shrink-0';
+
+        const listenBtn = document.createElement('button');
+        listenBtn.type = 'button';
+        listenBtn.className = 'bg-white hover:bg-amber-50 border border-stone-300 text-slate-900 font-bold px-3.5 py-2 rounded-xl text-xs sm:text-sm transition cursor-pointer';
+        listenBtn.innerHTML = '🔊 Listen';
+        listenBtn.onclick = () => {
+          stopScenePlayback();
+          playSingleSceneLine(scene, idx, false);
+        };
+        actions.appendChild(listenBtn);
+
+        if (isStudentTurn) {
+          const speakLineBtn = document.createElement('button');
+          speakLineBtn.type = 'button';
+          speakLineBtn.className = 'bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-4 py-2 rounded-xl text-xs sm:text-sm shadow-xs transition cursor-pointer';
+          speakLineBtn.innerHTML = '🎙️ Speak Line';
+          speakLineBtn.onclick = () => evaluateLinePronunciation(ln.text, idx, speakLineBtn);
+          actions.appendChild(speakLineBtn);
+        }
+
+        row.appendChild(left);
+        row.appendChild(actions);
+        list.appendChild(row);
+      });
+    }
+
+    // =========================================================================
+    // 6. SCENE ANIMATION PLAYBACK ENGINE
+    // =========================================================================
+    function stopScenePlayback() {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      state.isPlayingScene = false;
+      state.speakingRole = null;
+      document.getElementById('btn-stop-scene').classList.add('hidden');
+      document.getElementById('play-scene-label').textContent = 'Play Scene';
+      const active = getActiveScene();
+      document.getElementById('svg-stage-wrapper').innerHTML = buildAnimatedStageSVG(active);
+      document.querySelectorAll('.karaoke-word').forEach((el) => el.classList.remove('active-word'));
+    }
+
+    function playSingleSceneLine(scene, lineIdx, autoAdvance = false) {
+      if (lineIdx >= scene.lines.length) {
+        stopScenePlayback();
+        return;
+      }
+
+      const line = scene.lines[lineIdx];
+      state.currentLineIndex = lineIdx;
+      state.speakingRole = line.speaker;
+
+      // Update SVG talking character & karaoke subtitle
+      document.getElementById('svg-stage-wrapper').innerHTML = buildAnimatedStageSVG(scene);
+      renderSubtitleState(scene, lineIdx);
+
+      const wordEls = Array.from(document.querySelectorAll('#karaoke-subtitle .karaoke-word'));
+      const pitch = line.speaker === 'A' ? 0.95 : 1.12; // Distinct voice pitch per character
+
+      speakText(
+        line.text,
+        state.speed,
+        pitch,
+        (charIndex) => {
+          wordEls.forEach((el) => {
+            const start = parseInt(el.dataset.start, 10);
+            const end = parseInt(el.dataset.end, 10);
+            if (charIndex >= start && charIndex <= end) {
+              el.classList.add('active-word');
+            } else {
+              el.classList.remove('active-word');
+            }
+          });
+        },
+        () => {
+          if (autoAdvance && state.isPlayingScene) {
+            setTimeout(() => {
+              if (state.isPlayingScene) playSingleSceneLine(scene, lineIdx + 1, true);
+            }, 450);
+          } else {
+            stopScenePlayback();
+          }
+        }
+      );
+    }
+
+    document.getElementById('btn-play-scene').onclick = () => {
+      const active = getActiveScene();
+      state.isPlayingScene = true;
+      document.getElementById('btn-stop-scene').classList.remove('hidden');
+      document.getElementById('play-scene-label').textContent = 'Playing...';
+      playSingleSceneLine(active, 0, true);
+    };
+
+    document.getElementById('btn-stop-scene').onclick = stopScenePlayback;
+
+    // =========================================================================
+    // 7. WORD & DIALOGUE LINE PRONUNCIATION SCORING
+    // =========================================================================
+    function cleanTokens(str) {
+      return str.toLowerCase().replace(/[^a-z0-9\s']/g, ' ').split(/\s+/).filter(Boolean);
+    }
+
+    function calculateMatchScore(targetStr, spokenStr) {
+      const targetWords = cleanTokens(targetStr);
+      const spokenWords = cleanTokens(spokenStr);
+      if (targetWords.length === 0) return 0;
+      const pool = [...spokenWords];
+      let matched = 0;
+      targetWords.forEach((tw) => {
+        const foundIdx = pool.indexOf(tw);
+        if (foundIdx !== -1) {
+          matched += 1;
+          pool.splice(foundIdx, 1);
+        }
+      });
+      return Math.round((matched / targetWords.length) * 100);
+    }
+
+    function evaluateWordPronunciation(targetWord, btnEl) {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        showToast('Pronunciation scoring works best in Google Chrome or Edge.');
+        return;
+      }
+      stopScenePlayback();
+      const rec = new SpeechRec();
+      rec.lang = 'en-US';
+      rec.interimResults = false;
+
+      btnEl.classList.add('mic-active');
+      btnEl.innerHTML = '🎙️ ...';
+
+      rec.onresult = (event) => {
+        const spoken = event.results[0][0].transcript;
+        const score = calculateMatchScore(targetWord, spoken);
+        const active = getActiveScene();
+        const log = ensureSceneLog(active);
+        const prev = log.wordScores[targetWord] || 0;
+        log.wordScores[targetWord] = Math.max(prev, score);
+        saveProgress();
+
+        if (score >= 80) {
+          showToast(`🎉 "${targetWord}" — ${score}% match!`, 'success');
+        } else {
+          showToast(`Heard "${spoken}" (${score}%). Tap 🔊 Hear and try again!`);
+        }
+        renderAll();
+      };
+
+      rec.onerror = (e) => {
+        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+          showToast('Mic blocked—open on your live GitHub Pages URL and click Allow.');
+        } else {
+          showToast('Could not hear speech—try again closer to the mic.');
+        }
+      };
+
+      rec.onend = () => {
+        btnEl.classList.remove('mic-active');
+        btnEl.innerHTML = '🎙️ Say';
+      };
+
+      try { rec.start(); } catch (e) { btnEl.classList.remove('mic-active'); }
+    }
+
+    async function evaluateLinePronunciation(targetLine, lineIdx, btnEl) {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        showToast('Dialogue scoring works best in Google Chrome or Edge.');
+        return;
+      }
+      stopScenePlayback();
+
+      // Highlight Character B on the animated stage
+      const active = getActiveScene();
+      state.speakingRole = 'B';
+      document.getElementById('svg-stage-wrapper').innerHTML = buildAnimatedStageSVG(active);
+
+      const rec = new SpeechRec();
+      rec.lang = 'en-US';
+      rec.interimResults = false;
+
+      let mediaRecorder = null;
+      let chunks = [];
+      try {
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          mediaRecorder = new MediaRecorder(stream);
+          mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+          mediaRecorder.onstop = () => {
+            const blob = new Blob(chunks, { type: 'audio/webm' });
+            document.getElementById('roleplay-audio-player').src = URL.createObjectURL(blob);
+            document.getElementById('roleplay-playback-bar').classList.remove('hidden');
+            stream.getTracks().forEach((tr) => tr.stop());
+          };
+          mediaRecorder.start();
+        }
+      } catch (err) {}
+
+      btnEl.classList.add('mic-active');
+      btnEl.innerHTML = '🎙️ Listening...';
+
+      rec.onresult = (event) => {
+        const spoken = event.results[0][0].transcript;
+        const score = calculateMatchScore(targetLine, spoken);
+        const log = ensureSceneLog(active);
+        const prev = log.lineScores[lineIdx] || 0;
+        log.lineScores[lineIdx] = Math.max(prev, score);
+        saveProgress();
+
+        if (score >= 75) {
+          showToast(`🌟 Great speaking! Line accuracy: ${score}%`, 'success');
+        } else {
+          showToast(`Heard: "${spoken}" (${score}%). Listen once more and retry!`);
+        }
+        renderAll();
+      };
+
+      rec.onerror = (e) => {
+        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+          showToast('Mic blocked—open on your live GitHub Pages URL and click Allow.');
+        } else {
+          showToast('Could not hear line—try speaking clearly into your mic.');
+        }
+      };
+
+      rec.onend = () => {
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+          try { mediaRecorder.stop(); } catch (e) {}
+        }
+        state.speakingRole = null;
+        document.getElementById('svg-stage-wrapper').innerHTML = buildAnimatedStageSVG(getActiveScene());
+        btnEl.classList.remove('mic-active');
+        btnEl.innerHTML = '🎙️ Speak Line';
+      };
+
+      try { rec.start(); } catch (e) { btnEl.classList.remove('mic-active'); }
+    }
+
+    // =========================================================================
+    // 8. STARS, PRINT REPORT & TEACHER CUSTOMIZER
+    // =========================================================================
+    document.getElementById('btn-complete-scene').onclick = () => {
+      const active = getActiveScene();
+      const log = ensureSceneLog(active);
+      log.completed = true;
+      saveProgress();
+
+      state.stars += 1;
+      setStoredStars(state.stars);
+      renderAll();
+      showToast('⭐ +1 Star earned! Saved to your PDF report.', 'success');
+    };
+
+    document.getElementById('btn-level-kids').onclick = () => {
+      stopScenePlayback();
+      state.level = 'kids';
+      state.customScene = null;
+      state.currentLineIndex = 0;
+      renderAll();
+    };
+    document.getElementById('btn-level-older').onclick = () => {
+      stopScenePlayback();
+      state.level = 'older';
+      state.customScene = null;
+      state.currentLineIndex = 0;
+      renderAll();
+    };
+    document.getElementById('btn-speed-slow').onclick = () => { state.speed = 0.75; renderAll(); };
+    document.getElementById('btn-speed-normal').onclick = () => { state.speed = 1.0; renderAll(); };
+    document.getElementById('lang-select').onchange = (e) => { state.lang = e.target.value; renderAll(); };
+
+    function renderPrintReport() {
+      const todayStr = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+      const studentName = (sessionProgress.studentName || '').trim();
+      document.getElementById('r-student-display').textContent = studentName || '_______________________';
+      document.getElementById('r-date-display').textContent = todayStr;
+
+      const levelLabel = state.level === 'kids' ? 'Kids (K–4)' : 'Older (5+)';
+      const langLabel = LANG_LABELS[state.lang] || 'English Only';
+      document.getElementById('r-meta-line').textContent = `Level: ${levelLabel} • Home Language: ${langLabel}`;
+
+      const entries = Object.values(sessionProgress.scenes);
+      let totalWordsSpoken = 0;
+      const allLineScores = [];
+
+      entries.forEach((e) => {
+        totalWordsSpoken += Object.keys(e.wordScores || {}).length;
+        Object.values(e.lineScores || {}).forEach((sc) => allLineScores.push(sc));
+      });
+
+      const avgLine = allLineScores.length
+        ? `${Math.round(allLineScores.reduce((a, b) => a + b, 0) / allLineScores.length)}%`
+        : '—';
+
+      document.getElementById('r-stat-stars').textContent = `${state.stars} ⭐`;
+      document.getElementById('r-stat-scenes').textContent = String(entries.length);
+      document.getElementById('r-stat-words').textContent = String(totalWordsSpoken);
+      document.getElementById('r-stat-line-acc').textContent = avgLine;
+
+      const tbody = document.getElementById('r-activity-tbody');
+      tbody.innerHTML = '';
+
+      if (entries.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="py-6 px-4 text-center text-slate-500 italic">No scenes practiced yet.</td></tr>';
+      } else {
+        entries.forEach((entry) => {
+          const wordPairs = Object.entries(entry.wordScores || {}).map(([w, s]) => `${w} (${s}%)`).join(', ') || '—';
+          const lScores = Object.values(entry.lineScores || {});
+          const lineAvgText = lScores.length
+            ? `${Math.round(lScores.reduce((a, b) => a + b, 0) / lScores.length)}% avg`
+            : 'Not spoken yet';
+          const statusText = entry.completed ? '⭐ Completed' : 'In Progress';
+
+          const tr = document.createElement('tr');
+          tr.className = 'align-top';
+          tr.innerHTML = `
+            <td class="py-2.5 px-3 font-bold text-slate-900">${entry.title}</td>
+            <td class="py-2.5 px-3 text-slate-800">${wordPairs}</td>
+            <td class="py-2.5 px-3 font-semibold text-emerald-800 whitespace-nowrap">${lineAvgText}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap font-bold">${statusText}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+    }
+
+    document.getElementById('open-print-btn').onclick = () => {
+      document.getElementById('report-student-name').value = sessionProgress.studentName || '';
+      document.getElementById('reset-log-confirm-group').classList.add('hidden');
+      document.getElementById('btn-reset-log-step1').classList.remove('hidden');
+      renderAll();
+      document.getElementById('print-modal').classList.remove('hidden');
+    };
+    document.getElementById('close-print-btn').onclick = () => document.getElementById('print-modal').classList.add('hidden');
+    document.getElementById('trigger-print-btn').onclick = () => window.print();
+
+    document.getElementById('report-student-name').oninput = (e) => {
+      sessionProgress.studentName = e.target.value;
+      saveProgress();
+      document.getElementById('r-student-display').textContent = e.target.value.trim() || '_______________________';
+    };
+
+    document.getElementById('btn-reset-log-step1').onclick = () => {
+      document.getElementById('btn-reset-log-step1').classList.add('hidden');
+      document.getElementById('reset-log-confirm-group').classList.remove('hidden');
+    };
+    document.getElementById('btn-reset-log-cancel').onclick = () => {
+      document.getElementById('reset-log-confirm-group').classList.add('hidden');
+      document.getElementById('btn-reset-log-step1').classList.remove('hidden');
+    };
+    document.getElementById('btn-reset-log-confirm').onclick = () => {
+      sessionProgress = { studentName: '', scenes: {} };
+      saveProgress();
+      state.stars = 0;
+      setStoredStars(0);
+      document.getElementById('report-student-name').value = '';
+      document.getElementById('reset-log-confirm-group').classList.add('hidden');
+      document.getElementById('btn-reset-log-step1').classList.remove('hidden');
+      renderAll();
+      showToast('Student session log cleared for next student.');
+    };
+
+    // Teacher Customizer Drawer
+    document.getElementById('toggle-teacher-btn').onclick = () => {
+      document.getElementById('teacher-drawer').classList.toggle('hidden');
+    };
+
+    function parseTeacherScene() {
+      const title = document.getElementById('t-title').value.trim();
+      const theme = document.getElementById('t-theme').value;
+      const rawLines = document.getElementById('t-lines').value.trim();
+      const rawVocab = document.getElementById('t-vocab').value.trim();
+
+      if (!title || !rawLines) {
+        showToast('Please enter a scene title and dialogue lines.');
+        return null;
+      }
+
+      const lines = rawLines.split('|').map((chunk, idx) => {
+        const trimmed = chunk.trim();
+        let speaker = idx % 2 === 0 ? 'A' : 'B';
+        let text = trimmed;
+        if (/^A:/i.test(trimmed)) { speaker = 'A'; text = trimmed.slice(2).trim(); }
+        else if (/^B:/i.test(trimmed)) { speaker = 'B'; text = trimmed.slice(2).trim(); }
+        return { speaker, text, tr: {} };
+      }).filter((l) => l.text);
+
+      const vocab = rawVocab
+        ? rawVocab.split(',').map((entry) => {
+            const [w, em] = entry.trim().split(':');
+            return { word: (w || '').trim(), emoji: (em || '🔤').trim(), gloss: {} };
+          }).filter((v) => v.word)
+        : [];
+
+      const themeEmojis = { cafeteria: '🍎', classroom: '📚', nurse: '🩺', market: '🛒', bus: '🚌', park: '🌳' };
+
+      return {
+        id: 'custom',
+        level: state.level,
+        theme,
+        emoji: themeEmojis[theme] || '🎬',
+        badge: 'Class Scene',
+        title,
+        charA: { name: 'Speaker A', skin: '#D97706', shirt: '#2563EB', hair: '#1E293B' },
+        charB: { name: 'Student', skin: '#F59E0B', shirt: '#10B981', hair: '#451A03' },
+        lines,
+        vocab
+      };
+    }
+
+    document.getElementById('t-apply-btn').onclick = () => {
+      const custom = parseTeacherScene();
+      if (!custom) return;
+      stopScenePlayback();
+      state.customScene = custom;
+      state.currentLineIndex = 0;
+      renderAll();
+      showToast('Custom animated scene loaded!', 'success');
+    };
+
+    document.getElementById('t-copy-link-btn').onclick = () => {
+      const custom = parseTeacherScene();
+      if (!custom) return;
+      state.customScene = custom;
+      renderAll();
+
+      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(custom))));
+      const shareUrl = `${window.location.origin}${window.location.pathname}?level=${state.level}&c=${encodeURIComponent(encoded)}`;
+
+      const temp = document.createElement('input');
+      temp.value = shareUrl;
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        showToast('🔗 Class scene link copied to clipboard!', 'success');
+      } catch (e) {
+        showToast('Scene link updated in address bar.');
+      }
+      document.body.removeChild(temp);
+
+      try {
+        window.history.replaceState({}, '', `?level=${state.level}&c=${encodeURIComponent(encoded)}`);
+      } catch (e) {}
+    };
+
+    document.getElementById('t-reset-btn').onclick = () => {
+      stopScenePlayback();
+      state.customScene = null;
+      state.currentLineIndex = 0;
+      try {
+        window.history.replaceState({}, '', `${window.location.pathname}?level=${state.level}`);
+      } catch (e) {}
+      renderAll();
+      showToast('Reset to built-in animated scenes.');
+    };
+
+    // Initial Render
+    renderAll();
+  </script>
+</body>
+</html>
